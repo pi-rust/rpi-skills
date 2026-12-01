@@ -1,0 +1,5 @@
+.DS_Store
+/target/
+/dist/
+.rpi/*
+!.rpi/settings.json

@@ -1,0 +1,89 @@
+name: Skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Validate skills and build domain packages
+        id: build
+        run: |
+          count=$(git rev-list --first-parent --count "$GITHUB_SHA")
+          version="v0.1.$((count - 1))"
+          cargo +stable run --locked -- "$version" dist
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Save release assets
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Publish and verify GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+          fi
+          published_sha=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq '.sha')
+          if [[ "$published_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::Release $VERSION points to a different commit"
+            exit 1
+          fi
+          gh release download "$VERSION" --pattern '*' --dir published
+          diff -qr dist published
+          printf 'GitHub Release [%s](%s/%s/releases/tag/%s)\n' "$VERSION" "$GITHUB_SERVER_URL" "$GH_REPO" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  mirror:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Mirror and verify CDN assets
+        env:
+          RPI_RUSTFS_ENDPOINT: ${{ secrets.RPI_RUSTFS_ENDPOINT }}
+          RPI_RUSTFS_BUCKET: ${{ secrets.RPI_RUSTFS_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.RPI_RUSTFS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.RPI_RUSTFS_SECRET_KEY }}
+          RPI_CDN_BASE_URL: ${{ secrets.RPI_CDN_BASE_URL || vars.RPI_CDN_BASE_URL || 'https://assets.bigfisharc.cn' }}
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_EC2_METADATA_DISABLED: 'true'
+          VERSION: ${{ needs.build.outputs.version }}
+        run: bash .github/scripts/mirror-cdn.sh "$VERSION" dist
