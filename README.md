@@ -1,11 +1,15 @@
 # rpi-skills
 
-面向 pi-rust 的技能仓库。每个领域发布一个 ZIP，内含该领域的技能和原生 `rpi-package.json`。每个 ZIP 对应一份发布清单，`index.json` 列出领域和技能的对应关系。
+面向 pi-rust 的技能仓库。`skills/` 下按用途划分业务域，每个业务域由流水线生成一个 ZIP。发布清单和 `index.json` 记录版本、校验信息及技能归属。
 
-| 领域 | 示例技能 |
-| --- | --- |
-| `rpi-work` | `desktop-plugin-authoring` |
-| `rust` | `rust-borrow-triage`、`rust-error-handling` |
+| 业务域 | 用途与来源 | 技能数 |
+| --- | --- | --- |
+| [`rpi`](skills/rpi/) | pi-rust 发布、扩展架构、WorkrPi 使用及插件开发，汇总 pi-rust、rpi-extension、rpi-skills 和 WorkrPi 项目的专属技能 | 6 |
+| [`rust`](skills/rust/) | 本仓库的 Rust 借用排查和错误处理 | 2 |
+| [`writing`](skills/writing/) | 本仓库的通用技术写作 | 1 |
+| [`blogs`](skills/blogs/) | rpi-package 的博客写作、图表、SEO 和运营 | 24 |
+
+随技能保留脚本、模板、参考文件和上游许可证。`blogs` 域的 `write-router` 内另有六个按需读取的写作模式。部分技能依赖来源项目的工作区或工具。
 
 ## 从本地仓库安装技能
 
@@ -19,14 +23,15 @@ rpi skills install rust-borrow-triage \
 
 用 `rpi skills list --scope project` 查看安装结果。要安装给本机所有项目使用，将 `--scope project` 改为 `--scope global`。
 
-## 下载一个领域包
+## 下载领域包
 
-从 [GitHub Releases](https://github.com/pi-rust/rpi-skills/releases) 的 `index.json` 确认技能所在的领域。下面以 Rust 领域和 `v0.1.0` 为例。命令适用于 macOS 和 Linux，在目标项目目录中运行。
+从 [GitHub Releases](https://github.com/pi-rust/rpi-skills/releases) 选择版本，并在该版本的 `index.json` 中查询所需领域。将 `v0.1.X` 替换为发布标签，按需调整 `zone`。下面以 `rpi` 域为例，在 macOS 或 Linux 的目标项目目录中运行。
 
 ```bash
-release=https://github.com/pi-rust/rpi-skills/releases/download/v0.1.0
-zone=rust
-version=0.1.0
+tag=v0.1.X
+release="https://github.com/pi-rust/rpi-skills/releases/download/$tag"
+zone=rpi
+version=${tag#v}
 asset="rpi-skills-$zone-$version.zip"
 work=$(mktemp -d "${TMPDIR:-/tmp}/rpi-skills.XXXXXX")
 work=$(cd "$work" && pwd -P)
@@ -47,7 +52,7 @@ work=$(cd "$work" && pwd -P)
 ### 安装单个技能
 
 ```bash
-skill=rust-borrow-triage
+skill=rpi-release
 unzip -oq "$work/$asset" "skills/$skill/*" -d "$work" &&
   rpi skills install "$skill" --path "$work/skills/$skill" --scope project --version "$version"
 ```
@@ -69,29 +74,23 @@ unzip -oq "$work/$asset" "skills/$skill/*" -d "$work" &&
 
 `--scope project` 将技能安装到当前项目，`--scope global` 将技能安装到全局作用域。下次启动 rpi 时发现已安装的技能。用 `rpi skills list --scope project` 查看项目安装结果。
 
-支持已发布包的 pi-rust 也可以用一条命令把整个领域注册为全局包：`rpi package install rpi-skills-rust --manifest "$release/rpi-skills-rust.json"`。这类安装通过会话资源配置的 `main_package` 选择，适合按包启用技能的会话。
+支持已发布包的 pi-rust 也可以用一条命令把整个领域注册为全局包：`rpi package install "rpi-skills-$zone" --manifest "$release/rpi-skills-$zone.json"`。这类安装通过会话资源配置的 `main_package` 选择，适合按包启用技能的会话。
 
 ## 添加技能
 
 ```text
-skills/<领域>/<技能名>/
+skills/<业务域>/<技能名>/
 ├── SKILL.md
 └── references/   # 可选
 ```
 
-领域目录和技能名使用小写字母、数字和连字符。`SKILL.md` 的 YAML frontmatter 必须包含 `name` 和 `description`。`name` 与目录名一致，且在仓库内唯一。技能的脚本和参考资料放在自己的目录内，使用相对路径引用，以便单独安装。
+业务域目录和技能名使用小写字母、数字和连字符。`SKILL.md` 的 YAML frontmatter 必须包含 `name` 和 `description`。`name` 与目录名一致，且在仓库内唯一。技能的脚本和参考资料放在自己的目录内，使用相对路径引用，以便单独安装。
 
 仓库的 `.rpi/settings.json` 将 `./skills` 配置为技能目录。维护者可以在仓库根目录运行 `rpi --project-only` 查看示例。
 
 ## 构建与发布
 
-在仓库根目录使用 Rust 工具链构建。
-
-```bash
-cargo run --locked -- v0.1.0 dist
-```
-
-PR 运行校验和打包。每次推送 `main` 后，GitHub Actions 以该提交在 `main` 第一父链上的序号生成 `v0.1.x`，并发布同版本的各领域 ZIP、清单和 `index.json`。首个版本是 `v0.1.0`。
+GitHub Actions 在 PR 上校验并打包。每次推送 `main` 后，流水线按该提交在 `main` 第一父链上的序号生成 `v0.1.x`，并发布同版本的各领域 ZIP、清单和 `index.json`。
 
 GitHub Release 验证通过后，工作流将同一批文件镜像到 RustFS。CDN 路径为 `https://assets.bigfisharc.cn/rpi-skills/releases/<标签>/`，可用它替换上面示例中的 `release`。流水线逐个下载 CDN 文件核对 SHA-256，最后验证索引。
 
