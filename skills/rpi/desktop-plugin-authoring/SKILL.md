@@ -9,6 +9,21 @@ description: 编写和排查 WorkrPi 桌面插件。适用于 v2 plugin.json、G
 2. 用 `schemaVersion: 2` 声明稳定的 `id`、发布 `version`、`name` 和 `engines.work`。按实际测试的 WorkrPi 版本填写 SemVer 范围。同一插件 ID 和版本应对应相同归档字节。
 3. 用 `contributions` 声明界面贡献，用 `resources` 声明归档随附或精确复用的原生资源，用 `dependencies` 声明原生资源的兼容版本范围。
 
+## 从一个按钮开始
+
+复制 [最小示例 `plugin.json`](examples/review-draft/plugin.json) 到自己的插件目录，调整 `id`、版本、目标 WorkrPi 版本范围和文本。这个示例在项目会话的输入区添加「起草评审请求」。点击按钮会填入草稿，用户可以编辑后发送。
+
+在包含 `plugin.json` 的目录运行下面的命令。若清单声明随附资源，在归档命令末尾追加 `resources`。
+
+```sh
+COPYFILE_DISABLE=1 tar --format=ustar -cf ../review-draft.tar plugin.json
+tar -tf ../review-draft.tar
+rpi-work install ../review-draft.tar
+rpi-work list
+```
+
+也可在 WorkrPi 的「设置 → 集成 → 资源目录 → 插件」导入 TAR。安装后打开项目会话，确认按钮出现，再点击核对草稿内容。发布时用同一份清单和归档生成该版本的校验信息。
+
 ## 界面贡献
 
 | 位置 | `slot` |
@@ -41,15 +56,7 @@ description: 编写和排查 WorkrPi 桌面插件。适用于 v2 plugin.json、G
 - 其余依赖从本机 rpi 全局目录解析。用 `rpi resource list --scope global` 查看类型、名称、版本和 `observed.sha256`。受管理资源的实际摘要须匹配安装记录。旧版原生安装器登记的资源须有可读版本，并在依赖里固定目录报告的 SHA-256。若归档也在 `resources` 声明了这个固定摘要的依赖，须使用 `global` 来源和相同摘要。
 - 安装和更新会在处理随包资源前汇总外部依赖错误。依据提示准备相应的全局资源后重试。需要在会话中使用资源时，从项目菜单进入「会话资源配置」按需选择。
 
-## 打包与验收
+## 发布前验收
 
-在归档源目录执行以下命令。带随包资源时，在 `plugin.json` 后加上 `resources`。
-
-```sh
-COPYFILE_DISABLE=1 tar --format=ustar -cf /path/to/plugin.tar plugin.json
-rpi-work install /path/to/plugin.tar
-rpi-work list
-```
-
-- 检查 `plugin.json` 位于 ustar 根目录，附带文件均归属于清单声明的资源。桌面可从「设置 → 集成 → 资源目录 → 插件」导入并预览。
+- 检查 `plugin.json` 位于 ustar 根目录，附带文件均归属于清单声明的资源。
 - 在目标作用域验证每项贡献的显示与动作。检查依赖缺失、版本不符和摘要不符时的错误提示，并确认失败更新保留当前注册。依赖满足后重试，确认随包资源已安装且现有全局资源可复用。

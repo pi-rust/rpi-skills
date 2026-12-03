@@ -4,12 +4,23 @@
 
 | 业务域 | 用途与来源 | 技能数 |
 | --- | --- | --- |
-| [`rpi`](skills/rpi/) | pi-rust 发布、扩展架构、WorkrPi 使用及插件开发，汇总 pi-rust、rpi-extension、rpi-skills 和 WorkrPi 项目的专属技能 | 6 |
-| [`rust`](skills/rust/) | 本仓库的 Rust 借用排查和错误处理 | 2 |
+| [`rpi`](skills/rpi/) | rpi 日常使用、WorkrPi 插件开发、原生扩展开发、资源管理和打包发布 | 12 |
+| [`rust`](skills/rust/) | 所有权、资源生命周期、类型设计、错误处理、并发、性能、Cargo 生态与依赖分析 | 17 |
 | [`writing`](skills/writing/) | 本仓库的通用技术写作 | 1 |
 | [`blogs`](skills/blogs/) | rpi-package 的博客写作、图表、SEO 和运营 | 24 |
 
 随技能保留脚本、模板、参考文件和上游许可证。`blogs` 域的 `write-router` 内另有六个按需读取的写作模式。部分技能依赖来源项目的工作区或工具。
+
+`rpi` 域收录了 rpi-portal 的 Extension 和 Package 发布指南，并依据 pi-rust 文档补充原生资源、扩展开发和 RPC 会话配置。`rust` 域从现有本机技能库引入了 `m01`–`m15` 专题中的 14 项和 `rust-deps-visualizer`，源文件与 [actionbook/rust-skills v2.0.9](https://github.com/actionbook/rust-skills/tree/v2.0.9) 核对，保留随附示例和参考文档，并适配了 rpi 下的 Cargo 检查用法。
+
+## rpi 实操入口
+
+| 任务 | 指南 |
+| --- | --- |
+| 首次使用 rpi、选择模型、调用技能 | [rpi 使用说明](skills/rpi/rpi-usage/SKILL.md) |
+| 写 WorkrPi 桌面按钮、面板或设置，并打包成 TAR | [桌面插件开发](skills/rpi/desktop-plugin-authoring/SKILL.md) |
+| 用 Rust 编写原生工具或命令，再发布到各平台 | [原生扩展开发](skills/rpi/rpi-extension-authoring/SKILL.md) · [扩展打包](skills/rpi/rpi-extension-packaging/SKILL.md) |
+| 把技能、指令和工具组合成 Agent Package | [Package 打包](skills/rpi/rpi-package-packaging/SKILL.md) |
 
 ## 从本地仓库安装技能
 
@@ -74,7 +85,7 @@ unzip -oq "$work/$asset" "skills/$skill/*" -d "$work" &&
 
 `--scope project` 将技能安装到当前项目，`--scope global` 将技能安装到全局作用域。下次启动 rpi 时发现已安装的技能。用 `rpi skills list --scope project` 查看项目安装结果。
 
-支持已发布包的 pi-rust 也可以用一条命令把整个领域注册为全局包：`rpi package install "rpi-skills-$zone" --manifest "$release/rpi-skills-$zone.json"`。这类安装通过会话资源配置的 `main_package` 选择，适合按包启用技能的会话。
+也可以用 `rpi package install "rpi-skills-$zone" --manifest "$release/rpi-skills-$zone.json"` 把整个领域安装为全局包。会话资源配置中的 `main_package` 选择相应包名和 `scope: "global"`，并在工具配置中启用 `read`，以便模型读取技能。
 
 ## 添加技能
 
