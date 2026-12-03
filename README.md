@@ -4,6 +4,7 @@
 
 | 领域 | 示例技能 |
 | --- | --- |
+| `rpi-work` | `desktop-plugin-authoring` |
 | `rust` | `rust-borrow-triage`、`rust-error-handling` |
 
 ## 从本地仓库安装技能
