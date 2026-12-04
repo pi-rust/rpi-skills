@@ -1,5 +1,5 @@
 ---
-name: desktop-plugin-authoring
+name: workrpi
 description: 编写和排查 WorkrPi 桌面插件。适用于 v2 plugin.json、GPUI 挂载点、Extension／Skill／Package 依赖、TAR 打包和安装更新。处理桌面操作问题时可配合 desktop-docs 工具。
 ---
 

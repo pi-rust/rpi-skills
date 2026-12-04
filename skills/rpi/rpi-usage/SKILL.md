@@ -31,7 +31,7 @@ rpi --project-only
 下列指南随 `rpi` 领域包提供。若只安装了本技能，可按下列路径中的技能名在仓库或发布索引中找到对应指南。
 
 - 安装、更新和核对实际加载路径，见 [原生资源管理](../rpi-resource-management/SKILL.md)。精确配置 JSONL RPC 会话，见 [会话资源](../rpi-session-resources/SKILL.md)。
-- 编写和打包 WorkrPi 桌面插件，见 [桌面插件](../desktop-plugin-authoring/SKILL.md)。
+- 编写和打包 WorkrPi 桌面插件，见 [WorkrPi 桌面插件](../workrpi/SKILL.md)。
 - 编写和本地验证 Rust 原生扩展，见 [扩展开发](../rpi-extension-authoring/SKILL.md)。交给 CI 分平台发布，见 [扩展打包](../rpi-extension-packaging/SKILL.md)。
 - 将指令、技能和工具配成可安装的 Agent，见 [Package 打包](../rpi-package-packaging/SKILL.md)。
 

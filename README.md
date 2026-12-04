@@ -18,7 +18,7 @@
 | 任务 | 指南 |
 | --- | --- |
 | 首次使用 rpi、选择模型、调用技能 | [rpi 使用说明](skills/rpi/rpi-usage/SKILL.md) |
-| 写 WorkrPi 桌面按钮、面板或设置，并打包成 TAR | [桌面插件开发](skills/rpi/desktop-plugin-authoring/SKILL.md) |
+| 写 WorkrPi 桌面按钮、面板或设置，并打包成 TAR | [WorkrPi 桌面插件开发](skills/rpi/workrpi/SKILL.md) |
 | 用 Rust 编写原生工具或命令，再发布到各平台 | [原生扩展开发](skills/rpi/rpi-extension-authoring/SKILL.md) · [扩展打包](skills/rpi/rpi-extension-packaging/SKILL.md) |
 | 把技能、指令和工具组合成 Agent Package | [Package 打包](skills/rpi/rpi-package-packaging/SKILL.md) |
 
