@@ -184,8 +184,11 @@ fn build_release(source: &Path, tag: &str, version: &Version, output: &Path) -> 
         if zone.file_name() == ".DS_Store" {
             continue;
         }
-        let zone_name = directory_name(&zone, 53)?;
-        let name = format!("rpi-skills-{zone_name}");
+        let name = directory_name(&zone, 53)?;
+        if name == "index" || !name.as_bytes()[0].is_ascii_lowercase() || !portable_component(&name)
+        {
+            return Err(format!("无效的领域包名称：{name}").into());
+        }
         let asset = format!("{name}-{version}.zip");
         let archive = assets.join(&asset);
         let mut bundle = Bundle {
@@ -234,7 +237,7 @@ fn build_release(source: &Path, tag: &str, version: &Version, output: &Path) -> 
         let manifest = format!("{name}.json");
         let release = json!({"schema_version": 1, "name": name, "version": version.to_string(), "asset": asset, "bytes": bytes, "sha256": digest});
         write_json(&assets.join(&manifest), &release)?;
-        index.insert(zone_name, json!({"manifest": manifest, "skills": skills}));
+        index.insert(name, json!({"manifest": manifest, "skills": skills}));
     }
     if index.is_empty() {
         return Err("skills/ 至少需要一个技能才可发布".into());

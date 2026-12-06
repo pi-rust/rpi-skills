@@ -43,19 +43,21 @@ tag=v0.1.X
 release="https://github.com/pi-rust/rpi-skills/releases/download/$tag"
 zone=rpi
 version=${tag#v}
-asset="rpi-skills-$zone-$version.zip"
 work=$(mktemp -d "${TMPDIR:-/tmp}/rpi-skills.XXXXXX")
-work=$(cd "$work" && pwd -P)
 
-(
-  set -eu
-  cd "$work"
-  curl -fsSL "$release/rpi-skills-$zone.json" -o manifest.json
-  jq -e --arg asset "$asset" '.asset == $asset' manifest.json >/dev/null
-  digest=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' manifest.json)
-  curl -fsSL "$release/$asset" -o "$asset"
-  printf '%s  %s\n' "$digest" "$asset" | shasum -a 256 -c
-) && printf '已校验 %s\n' "$work/$asset"
+manifest=$(curl -fsSL "$release/index.json" | jq -er --arg tag "$tag" --arg zone "$zone" '
+  select(.tag == $tag) | .zones[$zone].manifest
+  | select(. == ($zone + ".json") or . == ("rpi-skills-" + $zone + ".json"))
+') &&
+curl -fsSL "$release/$manifest" -o "$work/$manifest" &&
+name=${manifest%.json} &&
+asset="$name-$version.zip" &&
+digest=$(jq -er --arg name "$name" --arg version "$version" --arg asset "$asset" '
+  select(.name == $name and .version == $version and .asset == $asset)
+  | .sha256 | select(test("^[0-9a-f]{64}$"))
+' "$work/$manifest") &&
+curl -fsSL "$release/$asset" -o "$work/$asset" &&
+printf '%s  %s\n' "$digest" "$work/$asset" | shasum -a 256 -c
 ```
 
 下载和校验成功后，按需要选择下面一种安装方式。
@@ -85,7 +87,7 @@ unzip -oq "$work/$asset" "skills/$skill/*" -d "$work" &&
 
 `--scope project` 将技能安装到当前项目，`--scope global` 将技能安装到全局作用域。下次启动 rpi 时发现已安装的技能。用 `rpi skills list --scope project` 查看项目安装结果。
 
-也可以用 `rpi package install "rpi-skills-$zone" --manifest "$release/rpi-skills-$zone.json"` 把整个领域安装为全局包。会话资源配置中的 `main_package` 选择相应包名和 `scope: "global"`，并在工具配置中启用 `read`，以便模型读取技能。
+也可以用 `rpi package install "$name" --manifest "$release/$manifest"` 把整个领域安装为全局包。会话资源配置中的 `main_package` 选择相应包名和 `scope: "global"`，并在工具配置中启用 `read`，以便模型读取技能。
 
 ## 添加技能
 
@@ -101,7 +103,7 @@ skills/<业务域>/<技能名>/
 
 ## 构建与发布
 
-GitHub Actions 在 PR 上校验并打包。每次推送 `main` 后，流水线按该提交在 `main` 第一父链上的序号生成 `v0.1.x`，并发布同版本的各领域 ZIP、清单和 `index.json`。
+GitHub Actions 在 PR 上校验并打包。每次推送 `main` 后，流水线按该提交在 `main` 第一父链上的序号生成 `v0.1.x`，并发布 `<领域>-<版本>.zip`、`<领域>.json` 和 `index.json`。例如，Rust 领域的包名是 `rust`。
 
 GitHub Release 验证通过后，工作流将同一批文件镜像到 RustFS。CDN 路径为 `https://assets.bigfisharc.cn/rpi-skills/releases/<标签>/`，可用它替换上面示例中的 `release`。流水线逐个下载 CDN 文件核对 SHA-256，最后验证索引。
 

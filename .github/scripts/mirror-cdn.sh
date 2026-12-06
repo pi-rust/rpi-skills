@@ -28,12 +28,24 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/rpi-cdn.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 prefix="rpi-skills/releases/$version"
 s3=(aws --endpoint-url "$RPI_RUSTFS_ENDPOINT" --no-cli-pager s3api)
-shopt -s nullglob
-archives=("$dist"/*.zip)
-manifests=("$dist"/rpi-skills-*.json)
-test "${#archives[@]}" -gt 0
-test "${#archives[@]}" -eq "${#manifests[@]}"
-test "$(jq -er '.tag' "$dist/index.json")" = "$version"
+manifest_names=$(jq -er --arg version "$version" '
+  select(.tag == $version and (.zones | length > 0))
+  | .zones[].manifest
+  | if type == "string" and test("^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.json$") and . != "index.json"
+    then . else error("Invalid domain manifest filename") end
+' "$dist/index.json")
+archives=()
+manifests=()
+while IFS= read -r manifest; do
+  path="$dist/$manifest"
+  asset=$(jq -er --arg manifest "$manifest" --arg version "${version#v}" '
+    select(.name + ".json" == $manifest and .version == $version
+           and .asset == (.name + "-" + $version + ".zip")) | .asset
+  ' "$path")
+  test -f "$dist/$asset"
+  archives+=("$dist/$asset")
+  manifests+=("$path")
+done <<< "$manifest_names"
 
 for path in "${archives[@]}" "${manifests[@]}" "$dist/index.json"; do
   name=${path##*/}
