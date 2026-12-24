@@ -189,7 +189,7 @@ fn build_release(source: &Path, tag: &str, version: &Version, output: &Path) -> 
         {
             return Err(format!("无效的领域包名称：{name}").into());
         }
-        let asset = format!("{name}-{version}.zip");
+        let asset = format!("rpi-skills-{name}-{version}.zip");
         let archive = assets.join(&asset);
         let mut bundle = Bundle {
             zip: ZipWriter::new(File::create(&archive)?),
@@ -234,7 +234,7 @@ fn build_release(source: &Path, tag: &str, version: &Version, output: &Path) -> 
         let mut hash = Sha256::new();
         io::copy(&mut File::open(&archive)?, &mut hash)?;
         let digest = format!("{:x}", hash.finalize());
-        let manifest = format!("{name}.json");
+        let manifest = format!("rpi-skills-{name}.json");
         let release = json!({"schema_version": 1, "name": name, "version": version.to_string(), "asset": asset, "bytes": bytes, "sha256": digest});
         write_json(&assets.join(&manifest), &release)?;
         index.insert(name, json!({"manifest": manifest, "skills": skills}));
