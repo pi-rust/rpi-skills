@@ -216,7 +216,8 @@ fn build_release(source: &Path, tag: &str, version: &Version, output: &Path) -> 
             fs::remove_file(&archive)?;
             continue;
         }
-        let package = json!({"schema_version": 1, "name": name, "version": version.to_string(), "agent": {"instructions": [], "tools": []}});
+        let package_name = format!("rpi-skills-{name}");
+        let package = json!({"schema_version": 1, "name": package_name, "version": version.to_string(), "agent": {"instructions": [], "tools": []}});
         let metadata = serde_json::to_vec_pretty(&package)?;
         if bundle.total + metadata.len() as u64 > MAX_TOTAL_BYTES {
             return Err("领域包总大小超出 rpi 限制".into());
